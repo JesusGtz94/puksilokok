@@ -130,6 +130,7 @@ export const CreateProductForm = () => {
     setLoadedFiles([...loadedFiles, ...compressed]);
     setLoadingImages(false);
   };
+
   const changeMainImage = (index: number) => {
     const oldMain = loadedFiles[0];
     const newMain = loadedFiles[index];

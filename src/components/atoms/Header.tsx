@@ -66,7 +66,7 @@ export const Header = () => {
               ml={[2, 4]}
               bgColor={colors.brown}
             >
-              Add Product
+              Añadir Producto
               <MdOutlineAdd size={18} />
             </Button>
           </Flex>
