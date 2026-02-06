@@ -11,48 +11,60 @@ import {
   QueryDocumentSnapshot,
   startAfter,
   updateDoc,
+  where,
 } from "firebase/firestore";
 import { Product } from "./types";
 
 export const createProduct = async (
-  product: Omit<Product, "id" | "titleLower">
+  product: Omit<Product, "id" | "titleLower">,
 ): Promise<Product> => {
   const ref = collection(db, "products");
   const snapshot = await addDoc(ref, {
     ...product,
-    titleLower: product.title.toLowerCase(),
+    titleLower: product.title.toLowerCase().trim(),
   });
 
   return {
     ...product,
-    titleLower: product.title.toLowerCase(),
+    titleLower: product.title.toLowerCase().trim(),
     id: snapshot.id,
   };
 };
 
-export const getProduct = async (id: string): Promise<Product | undefined> => {
+export const getProduct = async (id: string): Promise<Product> => {
   const ref = doc(db, "products", id);
   const snapshot = await getDoc(ref);
   const data = snapshot.data();
 
   if (!data) {
-    return;
+    throw new Error("Producto no encontrado");
   }
 
   return { ...data, id: snapshot.id } as Product;
 };
 
-export const getProducts = async (
-  lastDoc: QueryDocumentSnapshot | null,
-  itemsPerPage: number = 5
-) => {
+export const getProducts = async (params: {
+  lastDoc: QueryDocumentSnapshot | null;
+  itemsPerPage?: number;
+  categoryId?: string;
+}) => {
   const ref = collection(db, "products");
-  const q = query(
-    ref,
+
+  const constraints: any[] = [
     orderBy("title", "asc"),
-    startAfter(!lastDoc || typeof lastDoc === "string" ? "" : lastDoc),
-    limit(itemsPerPage)
-  );
+    limit(params.itemsPerPage || 5),
+  ];
+
+  if (params.categoryId) {
+    constraints.push(where("categories", "array-contains", params.categoryId));
+  }
+
+  if (params.lastDoc) {
+    constraints.push(startAfter(params.lastDoc));
+  }
+
+  const q = query(ref, ...constraints);
+
   const snapshots = await getDocs(q);
   const products = snapshots.docs.map((snap) => ({
     ...snap.data(),
@@ -66,7 +78,7 @@ export const getProducts = async (
 
 export const updateProduct = async (
   fields: Partial<Omit<Product, "id">>,
-  id: string
+  id: string,
 ) => {
   const ref = doc(db, "products", id);
   await updateDoc(ref, fields);

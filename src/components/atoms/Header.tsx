@@ -5,16 +5,12 @@ import { WhatsAppContactButton } from "../molecules";
 import { FaInstagram } from "react-icons/fa";
 import { MdOutlineAdd } from "react-icons/md";
 import { colors } from "@/theme";
+import { DrawerMenu } from "@/navigation/drawer/DrawerMenu";
 
 export const Header = () => {
-  const { logout, user } = useUser();
+  const { user } = useUser();
   const nav = useNavigate();
-
   const goToHome = () => nav("/");
-  const handleLogout = () => {
-    logout();
-    goToHome();
-  };
 
   const handleInstagram = () => {
     window.open("https://www.instagram.com/puksilokok/", "_blank");
@@ -52,40 +48,39 @@ export const Header = () => {
         </Text>
       </Flex>
 
-      {user ? (
-        <>
-          <Flex alignItems={"center"}>
-            <Button variant={"ghost"} size={"xs"} onClick={handleLogout}>
-              Cerrar sesión
-            </Button>
+      <Flex>
+        {user ? (
+          <Flex alignItems={"center"} mr={"8px"}>
             <Button
               borderRadius={"full"}
               onClick={() => {
                 nav("/product-form");
               }}
-              ml={[2, 4]}
+              ml={"4px"}
               bgColor={colors.brown}
             >
-              Add Product
+              <Text display={{ base: "none", md: "flex" }}>
+                Añadir producto
+              </Text>
               <MdOutlineAdd size={18} />
             </Button>
           </Flex>
-        </>
-      ) : (
-        <Flex alignItems={"center"}>
-          <Button
-            mr={4}
-            borderRadius={"full"}
-            p={2}
-            borderWidth={2}
-            bg={colors.brown}
-            onClick={handleInstagram}
-          >
-            <FaInstagram size={24} />
-          </Button>
-          <WhatsAppContactButton />
-        </Flex>
-      )}
+        ) : (
+          <Flex alignItems={"center"} mr={"8px"}>
+            <Button
+              mr={"8px"}
+              borderRadius={"full"}
+              p={1}
+              bg={colors.darkPink}
+              onClick={handleInstagram}
+            >
+              <FaInstagram size={24} />
+            </Button>
+            <WhatsAppContactButton />
+          </Flex>
+        )}
+        <DrawerMenu />
+      </Flex>
     </Flex>
   );
 };

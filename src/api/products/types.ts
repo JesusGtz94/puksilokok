@@ -12,14 +12,9 @@ export type AvailableColors = {
 export type Product = {
   title: string;
   titleLower: string;
-  desc: string;
+  desc?: string;
   id: string;
-  category: string;
-  subcategory: string;
-  price: string;
-  promotionPrice?: string;
-  packs?: Pack[];
-  availableColors?: AvailableColors[];
-  minAmount?: string;
+  price: number;
+  categories: string[];
   images?: string[];
 };

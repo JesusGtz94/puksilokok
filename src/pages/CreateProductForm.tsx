@@ -22,51 +22,50 @@ import {
 import { useFormik } from "formik";
 import { HiUpload, HiXCircle } from "react-icons/hi";
 import * as Yup from "yup";
-import { useMemo, useState } from "react";
-import { CATEGORIES } from "@/constants/categories";
+import { useEffect, useMemo, useState } from "react";
 import { CustomInput } from "@/components/atoms";
 import { toaster } from "@/components/ui/toaster";
 import { useCreateProduct } from "@/hooks/useCreateProduct";
 import { compressImage, convertFileToWebP } from "@/utils/images";
 import { colors } from "@/theme";
-
-const categoriesCollection = createListCollection({
-  items: Object.entries(CATEGORIES).map(([key, category]) => ({
-    value: key,
-    label: category.name,
-  })),
-});
+import { useGetCategories } from "@/api/categories/queries";
+import { useCreateCategory } from "@/api/categories/mutations";
+import { useNavigate, useParams } from "react-router";
+import { useGetProduct } from "@/hooks/useGetProduct";
+import { useUpdateProduct } from "@/hooks/useUpdateProduct";
+import { TbArrowBackUp } from "react-icons/tb";
 
 const ProductSchema = Yup.object().shape({
   title: Yup.string().required("Debes añadir un título"),
-  desc: Yup.string().required("Debes añadir una descripción"),
-  category: Yup.string().required("Debes seleccionar una categoría"),
-  subcategory: Yup.string().required("Debes seleccionar una sub-categoría"),
+  desc: Yup.string(),
+  categories: Yup.array(),
   price: Yup.string()
     .matches(
       /^(0|[1-9]\d*)(\.\d+)?$/,
-      "El precio debe ser un número positivo sin ceros a la izquierda"
+      "El precio debe ser un número positivo sin ceros a la izquierda",
     )
     .required("El precio es obligatorio"),
-  promotionPrice: Yup.string().matches(
-    /^(0|[1-9]\d*)(\.\d+)?$/,
-    "El precio debe ser un número positivo sin ceros a la izquierda"
-  ),
-  minAmount: Yup.string().matches(
-    /^(0|[1-9]\d*)$/,
-    "El precio debe ser un número entero positivo sin ceros a la izquierda"
-  ),
 });
+
+export type LoadedFile = {
+  file?: File;
+  remove?: boolean;
+  src: string;
+  name: string;
+};
 
 const FIELDS = [
   { name: "title", label: "Titulo", required: true },
-  { name: "desc", label: "Descripción", required: true },
   { name: "price", label: "Precio", required: true },
-  { name: "promotionPrice", label: "Precio de Oferta", required: false },
+  { name: "desc", label: "Descripción", required: false },
 ] as const;
 
 export const CreateProductForm = () => {
-  const { mutate, isPending } = useCreateProduct({
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [uploadConfirmed, setUploadConfirmed] = useState(false);
+  const { data: product, isLoading } = useGetProduct(id);
+  const { mutate, isPending: createPending } = useCreateProduct({
     onSuccess: () => {
       toaster.success({ title: "Producto creado correctamente!" });
       setLoadedFiles([]);
@@ -74,43 +73,52 @@ export const CreateProductForm = () => {
     },
   });
 
-  const [loadedFiles, setLoadedFiles] = useState<File[]>([]);
-  const [loadingImages, setLoadingImages] = useState(false);
-  const [imgProgress, setImgProgress] = useState({ current: 0, total: 0 });
-
-  const {
-    errors,
-    touched,
-    handleChange,
-    values,
-    handleSubmit,
-    setFieldValue,
-    resetForm,
-  } = useFormik({
-    initialValues: {
-      title: "",
-      desc: "",
-      category: "",
-      subcategory: "",
-      price: "",
-      promotionPrice: "",
-    },
-    validationSchema: ProductSchema,
-    validateOnBlur: true,
-    onSubmit: (formData) => {
-      if (Number(formData.price) <= Number(formData.promotionPrice)) {
-        toaster.error({
-          title: "El precio de oferta debe ser menor al precio real.",
-        });
-      } else {
-        mutate({ ...formData, images: loadedFiles });
-      }
+  const { mutate: updateProduct, isPending: updatePending } = useUpdateProduct({
+    onSuccess: () => {
+      toaster.success({ title: "Producto actualizado correctamente!" });
+      setLoadedFiles([]);
+      resetForm();
+      navigate("/product/" + product?.id);
     },
   });
 
+  const isPending = createPending || updatePending;
+
+  const [loadedFiles, setLoadedFiles] = useState<LoadedFile[]>([]);
+  const [loadingImages, setLoadingImages] = useState(false);
+  const [imgProgress, setImgProgress] = useState({ current: 0, total: 0 });
+
+  const { errors, touched, handleChange, values, handleSubmit, resetForm } =
+    useFormik({
+      initialValues: {
+        title: "",
+        desc: "",
+        categories: [] as string[],
+        price: "",
+      },
+      validationSchema: ProductSchema,
+      validateOnBlur: true,
+      onSubmit: (formData) => {
+        if (!product?.id) {
+          mutate({
+            ...formData,
+            price: Math.round(parseFloat(formData.price) * 100),
+            images: loadedFiles.filter((f) => f.file).map((f) => f.file!),
+          });
+        } else {
+          updateProduct({
+            ...formData,
+            price: Math.round(parseFloat(formData.price) * 100),
+            images: loadedFiles,
+            id: product.id,
+          });
+        }
+      },
+    });
+
   const handleAddImages = async (files: File[]) => {
     setLoadingImages(true);
-    const compressed: File[] = [];
+    const compressed: LoadedFile[] = [];
 
     for (let i = 0; i < files.length; i++) {
       const imageFile = files[i];
@@ -118,7 +126,11 @@ export const CreateProductForm = () => {
         setImgProgress({ current: i + 1, total: files.length });
         const webpImg = await convertFileToWebP(imageFile);
         const compressedFile = await compressImage(webpImg);
-        compressed.push(compressedFile);
+        compressed.push({
+          file: compressedFile,
+          src: URL.createObjectURL(compressedFile),
+          name: imageFile.name,
+        });
       } catch {
         toaster.error({
           title: "Error al añadir la imagen " + imageFile.name,
@@ -130,6 +142,7 @@ export const CreateProductForm = () => {
     setLoadedFiles([...loadedFiles, ...compressed]);
     setLoadingImages(false);
   };
+
   const changeMainImage = (index: number) => {
     const oldMain = loadedFiles[0];
     const newMain = loadedFiles[index];
@@ -140,27 +153,79 @@ export const CreateProductForm = () => {
     setLoadedFiles(loadedFilesMutable);
   };
 
-  const subCategoriesCollection = useMemo(() => {
-    if (!values.category) {
-      setFieldValue("subcategory", "", false);
-      return createListCollection({
-        items: [],
-      });
-    }
-
-    return createListCollection({
-      items: Object.entries(
-        CATEGORIES[values.category as keyof typeof CATEGORIES].subcategories
-      ).map(([key, category]) => ({
-        value: key,
-        label: category.name,
-      })),
+  const [newCategory, setNewCategory] = useState("");
+  const { data: categories } = useGetCategories();
+  const { mutate: addCategory, isPending: addCategoryPending } =
+    useCreateCategory({
+      onSuccess: () =>
+        toaster.success({
+          title: "Categoría creada correctamente!",
+          closable: true,
+        }),
+      onError: () =>
+        toaster.error({ title: "Error al crear la categoría", closable: true }),
     });
-  }, [values.category, setFieldValue]);
+
+  const categoriesCollection = useMemo(() => {
+    return createListCollection({
+      items: categories
+        ? categories.categories.map(({ id, name }) => ({
+            value: id,
+            label: name,
+          }))
+        : [],
+    });
+  }, [categories]);
+
+  const removeImage = (i: number, isNew?: boolean) => {
+    if (isNew) {
+      setLoadedFiles(loadedFiles.filter((_, index) => i !== index));
+    } else {
+      setLoadedFiles(
+        loadedFiles.map((f, index) =>
+          index === i ? { ...f, remove: true } : f,
+        ),
+      );
+    }
+  };
+
+  const cancelRemoveImage = (i: number) => {
+    if (loadedFiles[i]?.remove) {
+      setLoadedFiles(
+        loadedFiles.map((f, index) =>
+          index === i ? { ...f, remove: false } : f,
+        ),
+      );
+    }
+  };
+
+  useEffect(() => {
+    if (product) {
+      resetForm({
+        values: {
+          title: product.title,
+          desc: product.desc || "",
+          categories: product.categories,
+          price: (product.price / 100).toString(),
+        },
+      });
+      setLoadedFiles(product.images?.map((i) => ({ src: i, name: i })) || []);
+    }
+  }, [product]);
+
+  if (isLoading) {
+    return (
+      <Center>
+        <Spinner size={"xl"} />
+      </Center>
+    );
+  }
 
   return (
     <Container>
-      <Heading mb={6}>Añadir un producto</Heading>
+      <Heading mb={6}>
+        {product?.id ? "Editar producto" : "Añadir un producto"}
+      </Heading>
       {FIELDS.map(({ name, label, required }) => (
         <Box key={name} mt={2}>
           <CustomInput
@@ -179,74 +244,111 @@ export const CreateProductForm = () => {
       <Flex mt={4} flexDir={["column", "column", "row"]}>
         {/** SELECT CATEGORY */}
         <Field.Root
-          invalid={!!errors.category && touched.category}
+          invalid={!!errors.categories && touched.categories}
           width="320px"
           mr={[0, 0, 8]}
           mb={[4, 4, 0]}
         >
           <SelectRoot
             collection={categoriesCollection}
-            value={[values.category]}
+            value={values.categories}
             onValueChange={(e) => {
-              handleChange({ target: { value: e.value[0], name: "category" } });
+              handleChange({ target: { value: e.value, name: "categories" } });
             }}
+            multiple
           >
             <SelectLabel>Categoría</SelectLabel>
             <SelectTrigger>
-              <SelectValueText placeholder="Selecciona la Categoría" />
+              <SelectValueText placeholder="Seleccionar las Categorías" />
             </SelectTrigger>
-            <SelectContent>
-              {categoriesCollection.items.map((cat) => (
-                <SelectItem item={cat} key={cat.value}>
-                  {cat.label}
-                </SelectItem>
-              ))}
+
+            <SelectContent position={"absolute"} gap={"2px"}>
+              {categoriesCollection.items.map((cat) => {
+                const isSelected = values.categories.includes(cat.value);
+                return (
+                  <SelectItem
+                    item={cat}
+                    key={cat.value}
+                    bg={isSelected ? colors.darkBrown : "white"}
+                    color={isSelected ? "white" : colors.darkBrown}
+                    borderRadius={"full"}
+                    transition={"all 0.2s ease-in-out"}
+                    _hover={{
+                      bg: isSelected ? undefined : "gray.200",
+                    }}
+                  >
+                    <Text>{cat.label}</Text> {isSelected && "✓"}
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
 
-            <Field.ErrorText>{errors.category}</Field.ErrorText>
+            <Field.ErrorText>{errors.categories}</Field.ErrorText>
           </SelectRoot>
         </Field.Root>
-
-        {/** SELECT SUBCATEGORY */}
-        <Field.Root
-          invalid={!!errors.subcategory && touched.subcategory}
-          width="320px"
-        >
-          <SelectRoot
-            collection={subCategoriesCollection}
-            width="320px"
-            value={[values.subcategory]}
-            onValueChange={(e) => {
+        <Flex align={"flex-end"} width="320px">
+          <CustomInput
+            name="category-new"
+            label={"Nueva categoría"}
+            value={newCategory}
+            onChange={(e) => setNewCategory(e.target.value)}
+          />
+          <Button
+            bg={colors.darkBrown}
+            ml={"16px"}
+            onClick={() => {
+              addCategory({ name: newCategory });
+              setNewCategory("");
+            }}
+            disabled={!newCategory}
+            loading={addCategoryPending}
+          >
+            Añadir
+          </Button>
+        </Flex>
+      </Flex>
+      {!!values.categories.length && (
+        <Text fontWeight={"semibold"} fontSize={"14px"} mt={"16px"} mb={"8px"}>
+          Categorias seleccionadas:
+        </Text>
+      )}
+      <Flex gap={"4px"} wrap="wrap">
+        {values.categories.map((cat) => (
+          <Flex
+            key={cat}
+            align={"center"}
+            color={"white"}
+            bg={colors.darkBrown}
+            p={"4px"}
+            px={"12px"}
+            minW={"60px"}
+            justifyContent={"center"}
+            borderRadius={"full"}
+            onClick={() => {
               handleChange({
-                target: { value: e.value[0], name: "subcategory" },
+                target: {
+                  value: values.categories.filter((c) => c !== cat),
+                  name: "categories",
+                },
               });
             }}
-            disabled={!values.category}
+            cursor={"pointer"}
           >
-            <SelectLabel>Sub-Categoría</SelectLabel>
-            <SelectTrigger>
-              <SelectValueText placeholder="Selecciona la Sub-Categoría" />
-            </SelectTrigger>
-            <SelectContent>
-              {subCategoriesCollection.items.map((cat) => (
-                <SelectItem item={cat} key={cat.value}>
-                  {cat.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-
-            <Field.ErrorText>{errors.subcategory}</Field.ErrorText>
-          </SelectRoot>
-        </Field.Root>
+            <Text>
+              {categories?.categories.find((c) => c.id === cat)?.name}
+            </Text>
+          </Flex>
+        ))}
       </Flex>
 
       {/** FILE UPLOAD */}
       {!loadingImages ? (
         <FileUploadRoot
+          userSelect={"none"}
           accept={"image/*"}
           onFileAccept={(e) => handleAddImages(e.files)}
           maxFiles={10}
-          mt={4}
+          mt={"24px"}
         >
           <FileUploadTrigger asChild>
             <Button variant="outline" size="sm">
@@ -278,7 +380,7 @@ export const CreateProductForm = () => {
             <Box
               color={"red.700"}
               onClick={() =>
-                setLoadedFiles(loadedFiles.filter((_, index) => i !== index))
+                item.remove ? cancelRemoveImage(i) : removeImage(i, !!item.file)
               }
               _hover={{ color: "red.800", cursor: "pointer" }}
               display="inline-flex"
@@ -296,44 +398,97 @@ export const CreateProductForm = () => {
                 top={2}
                 left={2}
               />
-              <HiXCircle size={35} style={{ zIndex: 1 }} />
+              {item.remove ? (
+                <TbArrowBackUp size={35} style={{ zIndex: 1 }} />
+              ) : (
+                <HiXCircle size={35} style={{ zIndex: 1 }} />
+              )}
             </Box>
             <Image
-              src={URL.createObjectURL(item)}
+              src={item.src}
               width={"90%"}
               aspectRatio={"1/1"}
               objectFit={"cover"}
               borderRadius={"5%"}
+              opacity={item.remove ? "0.5" : "1"}
+              userSelect={"none"}
               mb={2}
             />
-            {i === 0 ? (
-              <Text textAlign={"center"}>Imagen Principal</Text>
+            {!item.remove ? (
+              i === 0 ? (
+                <Text userSelect={"none"} textAlign={"center"}>
+                  Imagen principal
+                </Text>
+              ) : (
+                <Text
+                  userSelect={"none"}
+                  onClick={() => changeMainImage(i)}
+                  _hover={{
+                    textDecor: "underline",
+                    cursor: "pointer",
+                  }}
+                  textAlign={"center"}
+                >
+                  Priorizar
+                </Text>
+              )
             ) : (
-              <Text
-                onClick={() => changeMainImage(i)}
-                _hover={{
-                  textDecor: "underline",
-                  cursor: "pointer",
-                }}
-                textAlign={"center"}
-              >
-                Priorizar
+              <Text userSelect={"none"} textAlign={"center"}>
+                Imagen eliminada
               </Text>
             )}
           </Flex>
         ))}
       </SimpleGrid>
-      <Flex justifyContent={["center", "center", "center", "flex-start"]}>
-        <Button
-          loading={isPending}
-          mt={4}
-          onClick={() => handleSubmit()}
-          disabled={loadingImages}
-          bg={colors.brown}
-          width={["80%", "80%", "80%", "xs"]}
-        >
-          Subir Producto
-        </Button>
+
+      <Text textAlign={"center"} fontWeight={"semibold"} mt={"32px"} mb={"8px"}>
+        {uploadConfirmed ? "Segura de subir los cambios?" : ""}
+      </Text>
+      <Flex
+        flexDir={["column-reverse", "row", "row"]}
+        w={"100%"}
+        alignItems={"center"}
+        justifyContent={"center"}
+        gap={"8px"}
+      >
+        {!uploadConfirmed ? (
+          <Button
+            loading={isPending}
+            onClick={() => setUploadConfirmed(true)}
+            disabled={loadingImages}
+            bg={colors.brown}
+            width={"80%"}
+            borderRadius={"full"}
+          >
+            {product?.id ? "Actualizar Producto" : "Subir Producto"}
+          </Button>
+        ) : (
+          <>
+            <Button
+              onClick={() => setUploadConfirmed(false)}
+              borderRadius={"full"}
+              variant={"outline"}
+              minW={"180px"}
+              width={"30%"}
+            >
+              No, cancelar
+            </Button>
+            <Button
+              onClick={() => {
+                setUploadConfirmed(false);
+                handleSubmit();
+              }}
+              disabled={loadingImages}
+              bg={colors.brown}
+              _hover={{ bg: colors.darkBrown }}
+              borderRadius={"full"}
+              minW={"180px"}
+              width={"30%"}
+            >
+              Si, subir cambios
+            </Button>
+          </>
+        )}
       </Flex>
     </Container>
   );

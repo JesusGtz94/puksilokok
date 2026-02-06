@@ -10,7 +10,7 @@ export const useCreateProduct = (
     Product,
     unknown,
     Omit<Product, "id" | "images" | "titleLower"> & { images: File[] }
-  >
+  >,
 ) => {
   return useMutation({
     mutationFn: async ({ images, ...product }) => {

@@ -1,105 +1,89 @@
 import { Product } from "@/api/products/types";
 import { colors } from "@/theme";
-import { getCategory } from "@/utils/categories";
-import { Box, Flex, Image, Text } from "@chakra-ui/react";
+import { formatNumber } from "@/utils/helpers";
+import { Flex, Image, Text } from "@chakra-ui/react";
 
 type Props = {
   img?: string;
   onClick?: () => void;
-  category?: string;
-  subcategory?: string;
-} & Pick<Product, "title" | "price" | "promotionPrice">;
+  inverted?: boolean;
+} & Pick<Product, "title" | "price" | "desc" | "id">;
 
 export const ProductCard = ({
   title,
   img,
   price,
-  promotionPrice,
-  category: categoryId,
-  subcategory: subcategoryId,
   onClick,
+  inverted,
+  desc,
 }: Props) => {
-  const { category, subcategory } = getCategory(categoryId, subcategoryId);
-
   return (
     <Flex
-      flexDirection={"column"}
-      alignItems={"center"}
-      borderRadius={"md"}
-      borderBottomWidth={1}
-      bg={colors.cream}
-      borderColor={colors.pink}
-      py={2}
-      transition="transform 0.3s ease-in-out"
-      _hover={{
-        transform: "scale(1.1)",
-        cursor: "pointer",
-      }}
+      flexDir={inverted ? "row-reverse" : "row"}
       onClick={onClick}
+      flex={1}
+      w={"100%"}
+      maxW={"500px"}
+      justify={"center"}
+      align={"center"}
+      borderBottomWidth={"2px"}
+      borderColor={colors.brandPink}
+      borderRadius={"md"}
+      overflow={"hidden"}
+      cursor={"pointer"}
+      transition={"all 0.2s ease"}
+      _hover={{
+        transform: "translateY(-4px)",
+      }}
     >
-      <Image
-        src={img || "/puksilokok_logo.png"}
-        width={["100%", "90%", "85%"]}
-        aspectRatio={"1/1"}
-        objectFit={"cover"}
-        borderRadius={"md"}
-      />
+      <Flex w={"50%"} justify={"center"} align={"center"}>
+        <Image
+          src={img || "/puksilokok_logo.png"}
+          aspectRatio={"1/1"}
+          objectFit={"cover"}
+          width={"100%"}
+        />
+      </Flex>
 
-      <Box pt={3} ml={2} width={["100%", "90%", "85%"]}>
-        <Flex gap={2} alignItems={"flex-start"}>
-          <Text
-            textAlign={"left"}
-            fontWeight={"bold"}
-            fontSize={[14, 16]}
-            lineClamp={2}
-            lineHeight={1.2}
-            minHeight={"2.5rem"}
-            flex={1}
-          >
-            {title}
-          </Text>
-
-          <Flex flex={1} flexDir={"column"} justifyContent={"flex-end"}>
-            <Flex
-              bg={colors.brown}
-              color={colors.cream}
-              width={"90%"}
-              justifyContent={"center"}
-              borderRadius={"full"}
-              p={1}
+      <Flex
+        flexDir={"column"}
+        w={"50%"}
+        h={"100%"}
+        justify={"center"}
+        px={"10px"}
+      >
+        <Flex flexDir={"column"} w={"100%"}>
+          <Flex flexDir={"column"} w={"100%"}>
+            <Text
+              fontFamily={"Poppins"}
+              fontWeight={"semibold"}
+              fontSize={["18px", "24px"]}
+              lineClamp={1}
+              flex={1}
             >
-              <Text
-                width={"90%"}
-                fontSize={12}
-                textAlign={"center"}
-                lineClamp={1}
-              >
-                {subcategory.name || category.name}
-              </Text>
-            </Flex>
+              {title}
+            </Text>
+            <Text
+              fontSize={["12px", "16px"]}
+              lineClamp={4}
+              flex={1}
+              whiteSpace={"pre-line"}
+              color={colors.lightBrown}
+            >
+              {desc}
+            </Text>
+
+            <Text
+              fontSize={["24px", "32px"]}
+              color={colors.darkPink}
+              fontWeight={"bold"}
+              lineClamp={1}
+            >
+              $ {formatNumber(price / 100)}
+            </Text>
           </Flex>
         </Flex>
-
-        <Flex
-          flexDir={"column"}
-          justify={"center"}
-          alignItems={"flex-start"}
-          pt={2}
-        >
-          <Text
-            textDecor={"line-through"}
-            color={"gray.400"}
-            fontSize={[10, 14]}
-            minHeight={"1.2rem"}
-          >
-            {promotionPrice ? "$" + price : ""}
-          </Text>
-
-          <Text fontSize={[12, 16]} fontWeight={"semibold"}>
-            ${promotionPrice ? promotionPrice : price}
-          </Text>
-        </Flex>
-      </Box>
+      </Flex>
     </Flex>
   );
 };

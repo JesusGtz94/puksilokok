@@ -20,7 +20,7 @@ export const WhatsAppContactButton = ({
 }: Props) => {
   const [isHovered, setIsHovered] = useState(false);
   const encodedMessage = encodeURIComponent(
-    message || "¡Hola! Quiero más información."
+    message || "¡Hola! Quiero más información.",
   );
 
   const whatsappLink = isMobile
@@ -42,6 +42,7 @@ export const WhatsAppContactButton = ({
     >
       <Box
         bg={isHovered ? "#1fb557" : "#25D366"}
+        transition={"all 0.2s ease"}
         display={"flex"}
         justifyContent={"center"}
         alignItems={"center"}
@@ -55,20 +56,20 @@ export const WhatsAppContactButton = ({
       </Box>
       {label && (
         <Box
-          borderColor={colors.brown}
           borderRadius={7}
-          borderWidth={1}
           py={2}
           pr={5}
           pl={"3.2rem"}
           ml={-10}
-          bg={isHovered ? colors.darkBrown : colors.brown}
+          transition={"all 0.2s ease"}
+          bg={isHovered ? colors.pink : colors.darkPink}
         >
           <Text
             fontSize={xl ? 20 : 14}
             fontWeight={"bold"}
             userSelect={"none"}
             color={colors.cream}
+            lineClamp={1}
           >
             {label}
           </Text>

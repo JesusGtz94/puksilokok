@@ -1,45 +1,75 @@
+import { useGetCategoryByName } from "@/api/categories/queries";
 import { ProductCard } from "@/components";
 import { useGetProducts } from "@/hooks/useGetProducts";
 import { useOnVisible } from "@/hooks/useOnVisible";
-import {
-  Box,
-  Center,
-  Container,
-  SimpleGrid,
-  Spinner,
-  Text,
-} from "@chakra-ui/react";
-import { useNavigate } from "react-router";
+import { colors } from "@/theme";
+import { Box, Center, Container, Flex, Spinner, Text } from "@chakra-ui/react";
+import { useNavigate, useParams } from "react-router";
 
 export const Home = () => {
-  const { data, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useGetProducts(12);
-  const navigate = useNavigate();
+  const { categoryName } = useParams();
+  const { data: category, isLoading: loadingCategory } =
+    useGetCategoryByName(categoryName);
 
+  const {
+    data,
+    isLoading: loadingProducts,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useGetProducts({ categoryId: category?.id, itemsPerPage: 13 });
+
+  const isLoading = loadingCategory || loadingProducts;
+
+  const navigate = useNavigate();
   const ref = useOnVisible(() => {
     if (hasNextPage && !isFetchingNextPage) {
       fetchNextPage();
     }
   });
 
+  if (isLoading)
+    return (
+      <Center h={"50%"}>
+        <Spinner w={"120px"} h={"120px"} color={colors.brandPink} />
+      </Center>
+    );
+
   return (
     <Box>
-      <Container py={4}>
+      <Container mb={"16px"}>
+        <Text
+          textAlign={"center"}
+          fontFamily={"Story Script"}
+          color={colors.darkPink}
+          fontSize={["45px", "70px"]}
+          mt={"18px"}
+          mb={"36px"}
+          borderColor={colors.brandPink}
+          borderBottomWidth={"1px"}
+        >
+          {category?.name || "Velas Artesanales"}
+        </Text>
+
         {data && (
-          <SimpleGrid columns={[2, 2, 3, 4]} gap={8}>
-            {data?.map((product) => (
+          <Flex
+            gap={["16px", "24px"]}
+            flexDir={"column"}
+            justifySelf={"center"}
+          >
+            {data?.map((product, i) => (
               <ProductCard
+                id={product.id}
+                desc={product.desc}
                 img={product.images && product.images[0]}
                 title={product.title}
                 price={product.price}
-                promotionPrice={product.promotionPrice}
                 key={product.id}
+                inverted={i % 2 !== 0}
                 onClick={() => navigate("/product/" + product.id)}
-                category={product.category}
-                subcategory={product.subcategory}
               />
             ))}
-          </SimpleGrid>
+          </Flex>
         )}
         {data?.length === 0 && (
           <Text fontWeight={"bold"} pt={16} textAlign={"center"}>
