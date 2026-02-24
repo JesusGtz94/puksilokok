@@ -9,6 +9,8 @@ type Props = {
   error?: string;
   invalid?: boolean;
   textArea?: boolean;
+  onPressEnter?: () => void;
+  onPressEscape?: () => void;
 };
 
 export const CustomInput = ({
@@ -20,6 +22,8 @@ export const CustomInput = ({
   error,
   invalid,
   textArea,
+  onPressEnter,
+  onPressEscape,
 }: Props) => {
   const InputComponent = textArea ? Textarea : Input;
 
@@ -28,7 +32,20 @@ export const CustomInput = ({
       <Field.Label>
         {label} <Field.RequiredIndicator />
       </Field.Label>
-      <InputComponent name={name} value={value} onChange={onChange} />
+      <InputComponent
+        name={name}
+        value={value}
+        onChange={onChange}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            onPressEnter?.();
+          }
+
+          if (e.key === "Escape") {
+            onPressEscape?.();
+          }
+        }}
+      />
       {invalid && <Field.ErrorText>{error}</Field.ErrorText>}
     </Field.Root>
   );

@@ -37,7 +37,7 @@ export const Home = () => {
 
   return (
     <Box>
-      <Container mb={"16px"}>
+      <Container mb={"16px"} minH={"70dvh"}>
         <Text
           textAlign={"center"}
           fontFamily={"Story Script"}

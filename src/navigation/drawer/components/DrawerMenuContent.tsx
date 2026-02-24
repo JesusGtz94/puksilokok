@@ -31,35 +31,35 @@ export const DrawerMenuContent = () => {
             </Flex>
           </Drawer.Trigger>
         </Flex>
-        {isLoading ? (
-          <Spinner />
-        ) : (
-          <Collapsible.Root defaultOpen>
-            <Collapsible.Trigger
-              display="flex"
-              gap="2"
-              alignItems="center"
-              cursor={"pointer"}
-              mb={"8px"}
+
+        <Collapsible.Root defaultOpen>
+          <Collapsible.Trigger
+            display="flex"
+            gap="2"
+            alignItems="center"
+            cursor={"pointer"}
+            mb={"8px"}
+          >
+            <Collapsible.Indicator
+              transition="transform 0.2s"
+              _open={{ transform: "rotate(90deg)" }}
+              color={colors.darkPink}
             >
-              <Collapsible.Indicator
-                transition="transform 0.2s"
-                _open={{ transform: "rotate(90deg)" }}
-                color={colors.darkPink}
-              >
-                <LuChevronRight size={20} />
-              </Collapsible.Indicator>
-              <Text
-                fontSize={"18px"}
-                color={colors.darkPink}
-                fontFamily={"Montserrat"}
-                fontWeight={"semibold"}
-              >
-                Categorías
-              </Text>
-            </Collapsible.Trigger>
-            <Collapsible.Content pl={"16px"}>
-              {data?.categories.map((category) => {
+              <LuChevronRight size={20} />
+            </Collapsible.Indicator>
+            <Text
+              fontSize={"18px"}
+              color={colors.darkPink}
+              fontFamily={"Montserrat"}
+              fontWeight={"semibold"}
+            >
+              Categorías
+            </Text>
+          </Collapsible.Trigger>
+          <Collapsible.Content pl={"16px"}>
+            {isLoading && <Spinner />}
+            {!isLoading &&
+              data?.categories.map((category) => {
                 const activeRoute = category.nameLower === categoryName;
                 return (
                   <Drawer.Trigger asChild key={category.id}>
@@ -89,9 +89,8 @@ export const DrawerMenuContent = () => {
                   </Drawer.Trigger>
                 );
               })}
-            </Collapsible.Content>
-          </Collapsible.Root>
-        )}
+          </Collapsible.Content>
+        </Collapsible.Root>
       </Flex>
     </Flex>
   );

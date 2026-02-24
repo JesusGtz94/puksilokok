@@ -10,7 +10,7 @@ export const useGetCategories = () => {
 
 export const useGetCategoryByName = (name?: string) => {
   return useQuery({
-    queryKey: ["categories", name],
+    queryKey: ["category-name", name],
     queryFn: () => getCategoryByName(name || ""),
     enabled: !!name,
   });

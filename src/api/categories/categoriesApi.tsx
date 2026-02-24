@@ -1,7 +1,9 @@
 import { db } from "@/firebase";
 import {
   addDoc,
+  arrayRemove,
   collection,
+  deleteDoc,
   doc,
   getDocs,
   limit,
@@ -11,6 +13,8 @@ import {
   where,
 } from "firebase/firestore";
 import { Category } from "./types";
+import { getProducts } from "../products/productsApi";
+import { Product } from "../products";
 
 export const createCategory = async (
   cat: Omit<Category, "id" | "nameLower">,
@@ -57,11 +61,47 @@ export const getCategoryByName = async (name: string) => {
 };
 
 export const updateCategory = async (
-  fields: Partial<Omit<Category, "id">>,
+  fields: Omit<Category, "id">,
   id: string,
 ) => {
   const ref = doc(db, "categories", id);
-  await updateDoc(ref, fields);
+  const nameLower = fields.name.toLowerCase().trim().replace(/\s+/g, "");
+  await updateDoc(ref, {
+    ...fields,
+    nameLower,
+  });
+  return { ...fields, id, nameLower };
+};
 
-  return id;
+export const deleteCategory = async (id: string) => {
+  const catRef = doc(db, "categories", id);
+
+  let hasMore = true;
+  let products: Product[] = [];
+  let lastDoc = null;
+
+  while (hasMore) {
+    const snapshot = await getProducts({
+      categoryId: id,
+      itemsPerPage: 1,
+      lastDoc,
+    });
+
+    if (!snapshot.products.length) {
+      hasMore = false;
+      break;
+    }
+
+    products = [...products, ...snapshot.products];
+    lastDoc = snapshot.lastDoc;
+  }
+
+  for (const product of products) {
+    const ref = doc(db, "products", product.id);
+    await updateDoc(ref, {
+      categories: arrayRemove(id),
+    });
+  }
+
+  await deleteDoc(catRef);
 };

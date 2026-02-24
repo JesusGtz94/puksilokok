@@ -29,11 +29,11 @@ import { useCreateProduct } from "@/hooks/useCreateProduct";
 import { compressImage, convertFileToWebP } from "@/utils/images";
 import { colors } from "@/theme";
 import { useGetCategories } from "@/api/categories/queries";
-import { useCreateCategory } from "@/api/categories/mutations";
 import { useNavigate, useParams } from "react-router";
 import { useGetProduct } from "@/hooks/useGetProduct";
 import { useUpdateProduct } from "@/hooks/useUpdateProduct";
 import { TbArrowBackUp } from "react-icons/tb";
+import { useCreateCategoryModal } from "@/hooks/useCreateCategoryModal";
 
 const ProductSchema = Yup.object().shape({
   title: Yup.string().required("Debes añadir un título"),
@@ -64,6 +64,7 @@ export const CreateProductForm = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [uploadConfirmed, setUploadConfirmed] = useState(false);
+  const { onOpen } = useCreateCategoryModal();
   const { data: product, isLoading } = useGetProduct(id);
   const { mutate, isPending: createPending } = useCreateProduct({
     onSuccess: () => {
@@ -153,18 +154,7 @@ export const CreateProductForm = () => {
     setLoadedFiles(loadedFilesMutable);
   };
 
-  const [newCategory, setNewCategory] = useState("");
   const { data: categories } = useGetCategories();
-  const { mutate: addCategory, isPending: addCategoryPending } =
-    useCreateCategory({
-      onSuccess: () =>
-        toaster.success({
-          title: "Categoría creada correctamente!",
-          closable: true,
-        }),
-      onError: () =>
-        toaster.error({ title: "Error al crear la categoría", closable: true }),
-    });
 
   const categoriesCollection = useMemo(() => {
     return createListCollection({
@@ -241,13 +231,12 @@ export const CreateProductForm = () => {
         </Box>
       ))}
 
-      <Flex mt={4} flexDir={["column", "column", "row"]}>
+      <Flex mt={4}>
         {/** SELECT CATEGORY */}
         <Field.Root
           invalid={!!errors.categories && touched.categories}
           width="320px"
-          mr={[0, 0, 8]}
-          mb={[4, 4, 0]}
+          mr={2}
         >
           <SelectRoot
             collection={categoriesCollection}
@@ -282,30 +271,12 @@ export const CreateProductForm = () => {
                 );
               })}
             </SelectContent>
-
             <Field.ErrorText>{errors.categories}</Field.ErrorText>
           </SelectRoot>
         </Field.Root>
-        <Flex align={"flex-end"} width="320px">
-          <CustomInput
-            name="category-new"
-            label={"Nueva categoría"}
-            value={newCategory}
-            onChange={(e) => setNewCategory(e.target.value)}
-          />
-          <Button
-            bg={colors.darkBrown}
-            ml={"16px"}
-            onClick={() => {
-              addCategory({ name: newCategory });
-              setNewCategory("");
-            }}
-            disabled={!newCategory}
-            loading={addCategoryPending}
-          >
-            Añadir
-          </Button>
-        </Flex>
+        <Button onClick={onOpen} alignSelf={"flex-end"} bg={colors.darkBrown}>
+          +
+        </Button>
       </Flex>
       {!!values.categories.length && (
         <Text fontWeight={"semibold"} fontSize={"14px"} mt={"16px"} mb={"8px"}>
@@ -441,7 +412,12 @@ export const CreateProductForm = () => {
         ))}
       </SimpleGrid>
 
-      <Text textAlign={"center"} fontWeight={"semibold"} mt={"32px"} mb={"8px"}>
+      <Text
+        textAlign={"center"}
+        fontWeight={"semibold"}
+        mt={uploadConfirmed ? "10px" : "42px"}
+        mb={"8px"}
+      >
         {uploadConfirmed ? "Segura de subir los cambios?" : ""}
       </Text>
       <Flex

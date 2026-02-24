@@ -1,4 +1,4 @@
-import { Button, CloseButton, Drawer, Portal } from "@chakra-ui/react";
+import { Button, CloseButton, Drawer, Flex, Portal } from "@chakra-ui/react";
 import { DrawerMenuContent } from "./components/DrawerMenuContent";
 import { TbMenu2 } from "react-icons/tb";
 import { colors } from "@/theme";
@@ -36,15 +36,39 @@ export const DrawerMenu = () => {
             </Drawer.CloseTrigger>
             {user && (
               <Drawer.Footer justifyContent={"center"}>
-                <Drawer.Trigger asChild>
-                  <Button
-                    bg={colors.darkBrown}
-                    w={"90%"}
-                    onClick={handleLogout}
-                  >
-                    Cerrar sesión
-                  </Button>
-                </Drawer.Trigger>
+                <Flex
+                  flexDir={"column"}
+                  gap={"8px"}
+                  w={"100%"}
+                  justify={"center"}
+                  alignItems={"center"}
+                >
+                  <Drawer.Trigger asChild>
+                    <Button
+                      variant={"outline"}
+                      bg={colors.cream}
+                      borderColor={colors.brandPink}
+                      color={colors.brandPink}
+                      _hover={{
+                        bgColor: colors.creamMedium,
+                      }}
+                      w={"90%"}
+                      onClick={() => nav("/categories-manager")}
+                      size={"xs"}
+                    >
+                      Editor de Categorías
+                    </Button>
+                  </Drawer.Trigger>
+                  <Drawer.Trigger asChild>
+                    <Button
+                      bg={colors.darkBrown}
+                      w={"90%"}
+                      onClick={handleLogout}
+                    >
+                      Cerrar sesión
+                    </Button>
+                  </Drawer.Trigger>
+                </Flex>
               </Drawer.Footer>
             )}
           </Drawer.Content>

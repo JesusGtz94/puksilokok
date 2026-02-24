@@ -107,7 +107,7 @@ export const ProductDetails = () => {
               >
                 <WhatsAppContactButton
                   xl
-                  label="Haz tu pedido!"
+                  label="Pídela ya!"
                   message={message}
                 />
               </Flex>
