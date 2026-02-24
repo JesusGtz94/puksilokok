@@ -69,7 +69,7 @@ export const CategoriesManager = () => {
   const loading = isPending || deleteIsPending || isLoading;
 
   return (
-    <Container>
+    <Container minH={"70dvh"}>
       <Heading mb={6}>Gestión de categorías</Heading>
       <Input
         placeholder="Buscar categoría"
